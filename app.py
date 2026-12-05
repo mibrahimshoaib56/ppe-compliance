@@ -1512,8 +1512,13 @@ def render_top_navbar(current_page: str, is_model_verified: bool):
 # ============================================================================
 # 5B. PAGE 0: WELCOME & LANDING PAGE (PHASE 10)
 # ============================================================================
-def play_system_boot_transition(theme: str):
-    """Render a brief (~0.7s) System Boot HUD overlay when entering the dashboard."""
+def render_system_boot_curtain(theme: str):
+    """Render a smooth, self-dissolving System Boot HUD curtain after entering Dashboard.
+
+    Using a pure-CSS keyframe curtain on the target page (after st.rerun()) hides
+    Streamlit's progressive DOM/sidebar/chart hydration completely and dissolves cleanly
+    without stale-element ghosting or extra reruns.
+    """
     is_dark = theme == "Dark Theme"
     bg = "#000000" if is_dark else "#F4F6F8"
     card = "#151515" if is_dark else "#FFFFFF"
@@ -1524,31 +1529,55 @@ def play_system_boot_transition(theme: str):
     muted = "#94A3B8" if is_dark else "#64748B"
     track = "#1E1E1E" if is_dark else "#E9EEF2"
 
-    boot_slot = st.empty()
-    boot_slot.markdown(
+    st.markdown(
         f"""
         <style>
-            @keyframes svBootBackdropFade {{
-                from {{ opacity: 0; }}
-                to {{ opacity: 1; }}
+            @keyframes svBootCurtainLifecycle {{
+                0% {{ opacity: 1; visibility: visible; }}
+                64% {{ opacity: 1; visibility: visible; }}
+                99% {{ opacity: 0; visibility: visible; }}
+                100% {{ opacity: 0; visibility: hidden; pointer-events: none; }}
             }}
-            @keyframes svBootCardPop {{
-                from {{ opacity: 0; transform: translateY(10px) scale(0.985); }}
-                to {{ opacity: 1; transform: translateY(0) scale(1); }}
+            @keyframes svBootCardEnterExit {{
+                0% {{ opacity: 0; transform: translateY(8px) scale(0.985); }}
+                18% {{ opacity: 1; transform: translateY(0) scale(1); }}
+                68% {{ opacity: 1; transform: translateY(0) scale(1); }}
+                100% {{ opacity: 0; transform: translateY(-6px) scale(1.015); }}
             }}
             @keyframes svBootProgressFill {{
-                from {{ width: 4%; }}
-                to {{ width: 100%; }}
+                0% {{ width: 0%; }}
+                12% {{ width: 15%; }}
+                65% {{ width: 100%; }}
+                100% {{ width: 100%; }}
             }}
             @keyframes svBootScanSweep {{
                 0% {{ top: 0%; opacity: 0; }}
-                18% {{ opacity: 0.95; }}
-                85% {{ opacity: 0.95; }}
+                14% {{ opacity: 0.95; }}
+                62% {{ top: 96%; opacity: 0.95; }}
+                75% {{ top: 98%; opacity: 0; }}
                 100% {{ top: 98%; opacity: 0; }}
             }}
             @keyframes svBootPulse {{
                 0%, 100% {{ opacity: 1; }}
-                50% {{ opacity: 0.35; }}
+                50% {{ opacity: 0.4; }}
+            }}
+            @keyframes svDashboardReveal {{
+                0% {{ opacity: 0; transform: translateY(8px); }}
+                58% {{ opacity: 0; transform: translateY(8px); }}
+                100% {{ opacity: 1; transform: translateY(0); }}
+            }}
+            /* Collapse the Streamlit markdown wrapper spacing for the fixed overlay */
+            div[data-testid="stMarkdown"]:has(.sv-boot-hud-backdrop),
+            div[data-testid="stElementContainer"]:has(.sv-boot-hud-backdrop) {{
+                height: 0 !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }}
+            [data-testid="stSidebar"],
+            .main .block-container {{
+                animation: svDashboardReveal 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
             }}
             .sv-boot-hud-backdrop {{
                 position: fixed;
@@ -1559,7 +1588,8 @@ def play_system_boot_transition(theme: str):
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                animation: svBootBackdropFade 0.14s ease-out forwards;
+                will-change: opacity;
+                animation: svBootCurtainLifecycle 0.92s cubic-bezier(0.16, 1, 0.3, 1) forwards;
             }}
             .sv-boot-hud-card {{
                 position: relative;
@@ -1570,7 +1600,8 @@ def play_system_boot_transition(theme: str):
                 padding: 28px 26px 22px 26px;
                 box-shadow: 0 18px 48px rgba(0, 0, 0, {0.65 if is_dark else 0.12}), 0 0 24px rgba({accent_rgb}, 0.10);
                 overflow: hidden;
-                animation: svBootCardPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+                will-change: transform, opacity;
+                animation: svBootCardEnterExit 0.92s cubic-bezier(0.16, 1, 0.3, 1) forwards;
             }}
             .sv-boot-scan-beam {{
                 position: absolute;
@@ -1580,7 +1611,7 @@ def play_system_boot_transition(theme: str):
                 pointer-events: none;
                 background: linear-gradient(90deg, transparent 0%, {accent} 30%, #FFFFFF 50%, {accent} 70%, transparent 100%);
                 box-shadow: 0 0 12px 2px rgba({accent_rgb}, 0.75);
-                animation: svBootScanSweep 0.68s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+                animation: svBootScanSweep 0.92s cubic-bezier(0.4, 0, 0.2, 1) forwards;
             }}
             .sv-boot-corner {{
                 position: absolute;
@@ -1605,17 +1636,19 @@ def play_system_boot_transition(theme: str):
                 height: 100%;
                 background: linear-gradient(90deg, {accent} 0%, rgba({accent_rgb}, 0.85) 100%);
                 box-shadow: 0 0 10px rgba({accent_rgb}, 0.6);
-                animation: svBootProgressFill 0.64s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+                animation: svBootProgressFill 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards;
             }}
             @media (prefers-reduced-motion: reduce) {{
-                .sv-boot-hud-backdrop, .sv-boot-hud-card, .sv-boot-progress-bar {{
+                .sv-boot-hud-backdrop, .sv-boot-hud-card, .sv-boot-progress-bar,
+                [data-testid="stSidebar"], .main .block-container {{
                     animation: none !important;
                 }}
-                .sv-boot-progress-bar {{ width: 100% !important; }}
-                .sv-boot-scan-beam {{ display: none !important; }}
+                .sv-boot-hud-backdrop {{
+                    display: none !important;
+                }}
             }}
         </style>
-        <div class="sv-boot-hud-backdrop">
+        <div class="sv-boot-hud-backdrop" aria-hidden="true">
             <div class="sv-boot-hud-card">
                 <div class="sv-boot-corner sv-boot-c-tl"></div>
                 <div class="sv-boot-corner sv-boot-c-tr"></div>
@@ -1631,7 +1664,7 @@ def play_system_boot_transition(theme: str):
                     <div>
                         <div style="font-size:1rem; font-weight:800; letter-spacing:0.05em; color:{text};">SAFETY VISION</div>
                         <div style="display:flex; align-items:center; gap:6px; font-family:monospace; font-size:0.72rem; font-weight:700; color:{accent}; letter-spacing:0.08em;">
-                            <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:{accent}; animation:svBootPulse 0.6s ease-in-out infinite;"></span>
+                            <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:{accent}; animation:svBootPulse 0.45s ease-in-out infinite;"></span>
                             <span>INITIALIZING SAFETY SYSTEM</span>
                         </div>
                     </div>
@@ -1648,8 +1681,6 @@ def play_system_boot_transition(theme: str):
         """,
         unsafe_allow_html=True,
     )
-    time.sleep(0.70)
-    boot_slot.empty()
 
 
 def render_landing_page():
@@ -1941,7 +1972,6 @@ def render_landing_page():
         col_enter, _ = st.columns([7, 3])
         with col_enter:
             if st.button("ENTER SAFETY SYSTEM →", type="primary", use_container_width=True, key="landing_btn_enter"):
-                play_system_boot_transition(st.session_state.theme)
                 st.session_state.in_app = True
                 st.session_state.just_entered_app = True
                 st.session_state.current_page = "Dashboard"
@@ -4963,33 +4993,7 @@ def main():
 
     # 2. OPERATIONAL SAFETY DASHBOARD APPLICATION
     if st.session_state.pop("just_entered_app", False):
-        st.markdown(
-            """
-            <style>
-                @keyframes svSystemReveal {
-                    from {
-                        opacity: 0;
-                        transform: translateY(10px);
-                    }
-                    to {
-                        opacity: 1;
-                        transform: translateY(0);
-                    }
-                }
-                [data-testid="stSidebar"],
-                .main .block-container {
-                    animation: svSystemReveal 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-                }
-                @media (prefers-reduced-motion: reduce) {
-                    [data-testid="stSidebar"],
-                    .main .block-container {
-                        animation: none !important;
-                    }
-                }
-            </style>
-            """,
-            unsafe_allow_html=True,
-        )
+        render_system_boot_curtain(st.session_state.theme)
 
     with st.sidebar:
         if st.button("← RETURN TO HOME", key="sidebar_return_home_btn", use_container_width=True):
