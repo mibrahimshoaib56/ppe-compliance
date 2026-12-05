@@ -1,6 +1,9 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+torchvision
 ultralytics
 streamlit
-opencv-python
+opencv-python-headless
 pillow
 pandas
 pytest
@@ -8,3 +11,4 @@ imageio
 imageio-ffmpeg
 yt-dlp
 matplotlib
+altair
