@@ -250,6 +250,14 @@ def inject_custom_css(theme: str):
             /* Transparent Streamlit Header */
             header[data-testid="stHeader"] {
                 background: transparent !important;
+                height: 2.5rem;
+            }
+
+            /* Balanced Top Spacing for Operational Pages */
+            [data-testid="stMainBlockContainer"],
+            .main .block-container {
+                padding-top: 2.35rem !important;
+                padding-bottom: 2.5rem !important;
             }
 
             /* Sidebar Application Shell */
@@ -889,6 +897,14 @@ def inject_custom_css(theme: str):
 
             header[data-testid="stHeader"] {
                 background: transparent !important;
+                height: 2.5rem;
+            }
+
+            /* Balanced Top Spacing for Operational Pages */
+            [data-testid="stMainBlockContainer"],
+            .main .block-container {
+                padding-top: 2.35rem !important;
+                padding-bottom: 2.5rem !important;
             }
 
             [data-testid="stSidebar"] {
@@ -1520,7 +1536,7 @@ def render_top_navbar(current_page: str, is_model_verified: bool):
                 st.session_state.theme = "Light Theme" if current_theme == "Dark Theme" else "Dark Theme"
                 st.rerun()
 
-    st.markdown("<hr style='margin: 8px 0 16px 0; border: none; border-top: 1px solid var(--border-color);'>", unsafe_allow_html=True)
+    st.markdown("<hr style='margin: 6px 0 10px 0; border: none; border-top: 1px solid var(--border-color);'>", unsafe_allow_html=True)
 # ============================================================================
 # 5B. PAGE 0: WELCOME & LANDING PAGE (PHASE 10)
 # ============================================================================
@@ -1894,10 +1910,11 @@ def render_landing_page():
             .stApp {{
                 background-color: {lp_bg} !important;
             }}
+            [data-testid="stMainBlockContainer"],
             .main .block-container {{
                 max-width: 1200px;
-                padding-top: 1.5rem;
-                padding-bottom: 3.5rem;
+                padding-top: 1.85rem !important;
+                padding-bottom: 2.75rem !important;
             }}
 
             /* --- Phase 11: Landing Page Animation Keyframes --- */
@@ -2129,7 +2146,7 @@ def render_landing_page():
             st.session_state.theme = "Light Theme" if current_theme == "Dark Theme" else "Dark Theme"
             st.rerun()
 
-    st.markdown("<div style='margin-top: 2rem;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='margin-top: 1.15rem;'></div>", unsafe_allow_html=True)
 
     # Hero Section
     c_hero_text, c_hero_vis = st.columns([7, 5])
