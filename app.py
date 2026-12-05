@@ -1593,11 +1593,11 @@ def render_system_boot_curtain(theme: str):
             }}
             .sv-boot-hud-card {{
                 position: relative;
-                width: min(440px, 90vw);
+                width: min(560px, 92vw);
                 background: {card};
                 border: 1px solid {border};
-                border-radius: 8px;
-                padding: 28px 26px 22px 26px;
+                border-radius: 10px;
+                padding: 36px 34px 28px 34px;
                 box-shadow: 0 18px 48px rgba(0, 0, 0, {0.65 if is_dark else 0.12}), 0 0 24px rgba({accent_rgb}, 0.10);
                 overflow: hidden;
                 will-change: transform, opacity;
@@ -1615,22 +1615,22 @@ def render_system_boot_curtain(theme: str):
             }}
             .sv-boot-corner {{
                 position: absolute;
-                width: 12px;
-                height: 12px;
+                width: 14px;
+                height: 14px;
                 pointer-events: none;
             }}
-            .sv-boot-c-tl {{ top: 8px; left: 8px; border-top: 2px solid {accent}; border-left: 2px solid {accent}; }}
-            .sv-boot-c-tr {{ top: 8px; right: 8px; border-top: 2px solid {accent}; border-right: 2px solid {accent}; }}
-            .sv-boot-c-bl {{ bottom: 8px; left: 8px; border-bottom: 2px solid {accent}; border-left: 2px solid {accent}; }}
-            .sv-boot-c-br {{ bottom: 8px; right: 8px; border-bottom: 2px solid {accent}; border-right: 2px solid {accent}; }}
+            .sv-boot-c-tl {{ top: 10px; left: 10px; border-top: 2px solid {accent}; border-left: 2px solid {accent}; }}
+            .sv-boot-c-tr {{ top: 10px; right: 10px; border-top: 2px solid {accent}; border-right: 2px solid {accent}; }}
+            .sv-boot-c-bl {{ bottom: 10px; left: 10px; border-bottom: 2px solid {accent}; border-left: 2px solid {accent}; }}
+            .sv-boot-c-br {{ bottom: 10px; right: 10px; border-bottom: 2px solid {accent}; border-right: 2px solid {accent}; }}
             .sv-boot-progress-track {{
                 width: 100%;
-                height: 5px;
+                height: 7px;
                 background: {track};
                 border: 1px solid {border};
                 border-radius: 4px;
                 overflow: hidden;
-                margin: 16px 0 12px 0;
+                margin: 22px 0 16px 0;
             }}
             .sv-boot-progress-bar {{
                 height: 100%;
@@ -1655,16 +1655,16 @@ def render_system_boot_curtain(theme: str):
                 <div class="sv-boot-corner sv-boot-c-bl"></div>
                 <div class="sv-boot-corner sv-boot-c-br"></div>
                 <div class="sv-boot-scan-beam"></div>
-                <div style="display:flex; align-items:center; gap:12px;">
-                    <div style="width:38px; height:38px; border-radius:6px; background:{track}; border:1px solid {border}; display:flex; align-items:center; justify-content:center;">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <div style="display:flex; align-items:center; gap:14px;">
+                    <div style="width:46px; height:46px; border-radius:6px; background:{track}; border:1px solid {border}; display:flex; align-items:center; justify-content:center;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                         </svg>
                     </div>
                     <div>
-                        <div style="font-size:1rem; font-weight:800; letter-spacing:0.05em; color:{text};">SAFETY VISION</div>
-                        <div style="display:flex; align-items:center; gap:6px; font-family:monospace; font-size:0.72rem; font-weight:700; color:{accent}; letter-spacing:0.08em;">
-                            <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:{accent}; animation:svBootPulse 0.45s ease-in-out infinite;"></span>
+                        <div style="font-size:1.2rem; font-weight:800; letter-spacing:0.05em; color:{text};">SAFETY VISION</div>
+                        <div style="display:flex; align-items:center; gap:7px; font-family:monospace; font-size:0.8rem; font-weight:700; color:{accent}; letter-spacing:0.08em;">
+                            <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:{accent}; animation:svBootPulse 0.45s ease-in-out infinite;"></span>
                             <span>INITIALIZING SAFETY SYSTEM</span>
                         </div>
                     </div>
@@ -1672,7 +1672,7 @@ def render_system_boot_curtain(theme: str):
                 <div class="sv-boot-progress-track">
                     <div class="sv-boot-progress-bar"></div>
                 </div>
-                <div style="display:flex; justify-content:space-between; font-family:monospace; font-size:0.68rem; color:{muted}; letter-spacing:0.04em;">
+                <div style="display:flex; justify-content:space-between; font-family:monospace; font-size:0.75rem; color:{muted}; letter-spacing:0.04em;">
                     <span>YOLOV8N · SPATIAL ENGINE</span>
                     <span>LOADING DASHBOARD</span>
                 </div>
