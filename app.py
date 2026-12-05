@@ -2247,8 +2247,8 @@ def render_dashboard(active_inspection: Optional[Dict[str, Any]], history: List[
                                 image=reloaded_img,
                                 workers=evaluation["workers"],
                                 unassigned_gear=evaluation["unassigned_gear"],
-                                show_gear_boxes=True,
-                                show_zones=False,
+                                show_gear_boxes=target_entry.get("settings", {}).get("show_gear_boxes", True),
+                                show_zones=target_entry.get("settings", {}).get("show_zones", False),
                             )
                             ann_bytes = encode_image_bytes(ann_img, format_ext="JPEG")
                             rec = {
@@ -2268,6 +2268,8 @@ def render_dashboard(active_inspection: Optional[Dict[str, Any]], history: List[
                             st.session_state.active_inspection = rec
                             st.session_state.inspections_store[target_id] = rec
                             navigate_to("Inspection Results")
+                    else:
+                        st.warning("Original source image file not located on disk. Cannot reconstruct session.")
 
 
 # ============================================================================
@@ -3609,7 +3611,8 @@ def render_reports_exports(active_inspection: Optional[Dict[str, Any]]):
         unsafe_allow_html=True,
     )
 
-    csv_data = generate_csv_report(summary, filtered_workers, active_inspection["timestamp"])
+    export_workers = [] if "Executive Safety Summary Only" in report_scope else filtered_workers
+    csv_data = generate_csv_report(summary, export_workers, active_inspection["timestamp"])
     annotated_bytes = active_inspection.get("annotated_bytes")
     if annotated_bytes is None and "annotated_image" in active_inspection:
         annotated_bytes = encode_image_bytes(active_inspection["annotated_image"])
@@ -3619,11 +3622,13 @@ def render_reports_exports(active_inspection: Optional[Dict[str, Any]]):
             "inspection_id": active_inspection.get("id"),
             "timestamp": active_inspection.get("timestamp"),
             "image_name": active_inspection.get("image_name"),
+            "report_scope": report_scope,
             "auditor_id": auditor_id if 'auditor_id' in locals() else "SV-INSPECTOR-01",
             "facility_id": facility_id if 'facility_id' in locals() else "Zone 4",
             "regulatory_standard": reg_standard if 'reg_standard' in locals() else "OSHA 1926.100 & ANSI/ISEA 107",
+            "audit_notes": notes if 'notes' in locals() else "",
             "summary": summary,
-            "workers": filtered_workers,
+            "workers": export_workers,
             "settings": active_inspection.get("settings", {}),
         },
         indent=2,
@@ -3979,6 +3984,7 @@ def render_settings(model: Any, is_model_verified: bool):
             mapped_mode = "Image" if "Image" in mode_choice else "Video"
             if mapped_mode != st.session_state.get("inspection_mode", "Image"):
                 st.session_state.inspection_mode = mapped_mode
+                st.rerun()
 
         st.markdown("<div style='margin-top:1.25rem;'></div>", unsafe_allow_html=True)
         st.markdown(
@@ -4224,10 +4230,12 @@ def render_video_inspection(model: Any):
             unsafe_allow_html=True,
         )
 
+        cur_req_vid = st.session_state.get("required_gear", "both")
+        default_vid_gear_idx = 1 if cur_req_vid == "hardhat_only" else (2 if cur_req_vid == "vest_only" else 0)
         gear_choice = st.radio(
             "Mandatory Site Equipment",
             ["Hardhat + Safety Vest", "Hardhat Only", "Safety Vest Only"],
-            index=0,
+            index=default_vid_gear_idx,
             key="cctv_gear_choice",
             label_visibility="collapsed",
             help="Select PPE requirements enforced for this surveillance inspection.",
@@ -4255,7 +4263,7 @@ def render_video_inspection(model: Any):
                 "Sensitivity Slider (Confidence Threshold)",
                 min_value=0.10,
                 max_value=0.90,
-                value=0.25,
+                value=float(st.session_state.get("default_conf_threshold", 0.25)),
                 step=0.05,
                 key="cctv_conf_slider",
                 help="Scales per-class thresholds (Base: Person 0.30, Hardhat 0.30, NO-Hardhat 0.20, Safety Vest 0.20).",
