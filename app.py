@@ -1577,7 +1577,7 @@ def render_system_boot_curtain(theme: str):
             }}
             [data-testid="stSidebar"],
             .main .block-container {{
-                animation: svDashboardReveal 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+                animation: svDashboardReveal 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
             }}
             .sv-boot-hud-backdrop {{
                 position: fixed;
@@ -1589,7 +1589,7 @@ def render_system_boot_curtain(theme: str):
                 align-items: center;
                 justify-content: center;
                 will-change: opacity;
-                animation: svBootCurtainLifecycle 0.92s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+                animation: svBootCurtainLifecycle 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
             }}
             .sv-boot-hud-card {{
                 position: relative;
@@ -1601,7 +1601,7 @@ def render_system_boot_curtain(theme: str):
                 box-shadow: 0 18px 48px rgba(0, 0, 0, {0.65 if is_dark else 0.12}), 0 0 24px rgba({accent_rgb}, 0.10);
                 overflow: hidden;
                 will-change: transform, opacity;
-                animation: svBootCardEnterExit 0.92s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+                animation: svBootCardEnterExit 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
             }}
             .sv-boot-scan-beam {{
                 position: absolute;
@@ -1611,7 +1611,7 @@ def render_system_boot_curtain(theme: str):
                 pointer-events: none;
                 background: linear-gradient(90deg, transparent 0%, {accent} 30%, #FFFFFF 50%, {accent} 70%, transparent 100%);
                 box-shadow: 0 0 12px 2px rgba({accent_rgb}, 0.75);
-                animation: svBootScanSweep 0.92s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+                animation: svBootScanSweep 1.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
             }}
             .sv-boot-corner {{
                 position: absolute;
@@ -1636,7 +1636,7 @@ def render_system_boot_curtain(theme: str):
                 height: 100%;
                 background: linear-gradient(90deg, {accent} 0%, rgba({accent_rgb}, 0.85) 100%);
                 box-shadow: 0 0 10px rgba({accent_rgb}, 0.6);
-                animation: svBootProgressFill 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+                animation: svBootProgressFill 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
             }}
             @media (prefers-reduced-motion: reduce) {{
                 .sv-boot-hud-backdrop, .sv-boot-hud-card, .sv-boot-progress-bar,
