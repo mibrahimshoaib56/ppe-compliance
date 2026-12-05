@@ -196,12 +196,25 @@ def save_inspection_to_history(inspection_record: Dict[str, Any]):
 
 
 def navigate_to(page_name: str):
-    """Programmatically switch active page and trigger a rerun."""
+    """Programmatically switch active page with unified transition state and trigger a rerun."""
+    prev_page = st.session_state.get("current_page")
+    was_in_app = st.session_state.get("in_app", False)
     st.session_state.in_app = True
     if page_name == "Dashboard":
         st.session_state.dash_kpi_animated = False
+    if was_in_app and prev_page != page_name:
+        st.session_state.pending_page_transition = page_name
     st.session_state.current_page = page_name
     st.session_state.nav_radio = page_name
+    st.rerun()
+
+
+def return_to_home():
+    """Return to the standalone landing page with a smooth transition without resetting data."""
+    st.session_state.in_app = False
+    st.session_state.pop("pending_page_transition", None)
+    st.session_state.pop("just_entered_app", None)
+    st.session_state.pending_home_transition = True
     st.rerun()
 def inject_custom_css(theme: str):
     """Inject responsive, enterprise-grade industrial control center CSS for Phase 1."""
@@ -1499,8 +1512,7 @@ def render_top_navbar(current_page: str, is_model_verified: bool):
         c_home, c_th = st.columns([1, 1.2])
         with c_home:
             if st.button("HOME", key="top_navbar_home_btn", use_container_width=True):
-                st.session_state.in_app = False
-                st.rerun()
+                return_to_home()
         with c_th:
             current_theme = st.session_state.theme
             theme_label = "Light Mode" if current_theme == "Dark Theme" else "Dark Mode"
@@ -1512,6 +1524,175 @@ def render_top_navbar(current_page: str, is_model_verified: bool):
 # ============================================================================
 # 5B. PAGE 0: WELCOME & LANDING PAGE (PHASE 10)
 # ============================================================================
+def _get_transition_palette(theme: str) -> Dict[str, str]:
+    """Return theme-aware colors for transition overlays without altering base palettes."""
+    is_dark = theme == "Dark Theme"
+    return {
+        "is_dark": "1" if is_dark else "0",
+        "bg": "#000000" if is_dark else "#F4F6F8",
+        "veil": "rgba(0, 0, 0, 0.86)" if is_dark else "rgba(244, 246, 248, 0.90)",
+        "card": "#151515" if is_dark else "#FFFFFF",
+        "border": "#292929" if is_dark else "#DCE3E9",
+        "accent": "#A3E635" if is_dark else "#65A30D",
+        "accent_rgb": "163, 230, 53" if is_dark else "101, 163, 13",
+        "text": "#F1F5F9" if is_dark else "#17212B",
+        "muted": "#94A3B8" if is_dark else "#64748B",
+        "track": "#1E1E1E" if is_dark else "#E9EEF2",
+        "shadow_alpha": "0.65" if is_dark else "0.12",
+    }
+
+
+def get_page_transition_label(dest_page: str, inspection_mode: str = "Image") -> str:
+    """Map destination page names to crisp industrial module transition labels."""
+    if dest_page == "New Inspection":
+        return "OPENING VIDEO SURVEILLANCE" if inspection_mode == "Video" else "OPENING NEW INSPECTION"
+    if dest_page == "Inspection Results":
+        return "LOADING VIDEO RESULTS" if inspection_mode == "Video" else "LOADING INSPECTION RESULTS"
+    labels = {
+        "Dashboard": "INITIALIZING DASHBOARD",
+        "Worker Audits": "LOADING WORKER AUDITS",
+        "Inspection History": "LOADING INSPECTION HISTORY",
+        "Reports & Exports": "LOADING REPORTS",
+        "Settings": "OPENING SETTINGS",
+        "Home": "RETURNING TO SAFETY PORTAL",
+    }
+    return labels.get(dest_page, f"OPENING {dest_page.upper()}")
+
+
+def render_page_transition_overlay(dest_page: str, theme: str, inspection_mode: str = "Image"):
+    """Render a fast (~580ms), non-blocking 3-stage page-to-page transition overlay.
+
+    Stage A (0-150ms): Subtle blur & cross-dissolve veil over outgoing frame.
+    Stage B (150-360ms): Minimal SAFETY VISION module badge + thin scanning line.
+    Stage C (340-580ms): Overlay dissolves while destination heading and panels stagger in.
+    """
+    p = _get_transition_palette(theme)
+    action_label = get_page_transition_label(dest_page, inspection_mode)
+
+    st.markdown(
+        f"""
+        <style>
+            @keyframes svNavCurtainLifecycle {{
+                0% {{ opacity: 0; visibility: visible; }}
+                18% {{ opacity: 1; visibility: visible; }}
+                58% {{ opacity: 1; visibility: visible; }}
+                99% {{ opacity: 0; visibility: visible; }}
+                100% {{ opacity: 0; visibility: hidden; pointer-events: none; }}
+            }}
+            @keyframes svNavCardFlow {{
+                0% {{ opacity: 0; transform: translateY(6px) scale(0.985); }}
+                24% {{ opacity: 1; transform: translateY(0) scale(1); }}
+                65% {{ opacity: 1; transform: translateY(0) scale(1); }}
+                100% {{ opacity: 0; transform: translateY(-4px) scale(1.008); }}
+            }}
+            @keyframes svNavScanLine {{
+                0% {{ transform: translateX(-100%); opacity: 0; }}
+                25% {{ opacity: 0.95; }}
+                75% {{ opacity: 0.95; }}
+                100% {{ transform: translateX(100%); opacity: 0; }}
+            }}
+            @keyframes svPageStageEnter {{
+                0% {{ opacity: 0; filter: blur(4px); transform: translateY(8px) scale(0.996); }}
+                50% {{ opacity: 0; filter: blur(3px); transform: translateY(8px) scale(0.996); }}
+                100% {{ opacity: 1; filter: blur(0px); transform: translateY(0) scale(1); }}
+            }}
+            @keyframes svPageBlockStagger {{
+                0% {{ opacity: 0; transform: translateY(10px); }}
+                55% {{ opacity: 0; transform: translateY(10px); }}
+                100% {{ opacity: 1; transform: translateY(0); }}
+            }}
+            div[data-testid="stMarkdown"]:has(.sv-nav-transition-overlay),
+            div[data-testid="stElementContainer"]:has(.sv-nav-transition-overlay) {{
+                height: 0 !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }}
+            .main [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(n+3) {{
+                animation: svPageBlockStagger 0.58s cubic-bezier(0.16, 1, 0.3, 1) both;
+            }}
+            .main [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(3) {{
+                animation: svPageStageEnter 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
+            }}
+            .main [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(4) {{
+                animation-delay: 0.04s;
+            }}
+            .main [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(5) {{
+                animation-delay: 0.08s;
+            }}
+            .main [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(n+6) {{
+                animation-delay: 0.11s;
+            }}
+            .sv-nav-transition-overlay {{
+                position: fixed;
+                inset: 0;
+                z-index: 999990;
+                background-color: {p['veil']};
+                backdrop-filter: blur(5px);
+                -webkit-backdrop-filter: blur(5px);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                will-change: opacity;
+                animation: svNavCurtainLifecycle 0.58s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            }}
+            .sv-nav-transition-card {{
+                position: relative;
+                width: min(390px, 88vw);
+                background: {p['card']};
+                border: 1px solid {p['border']};
+                border-radius: 6px;
+                padding: 18px 22px;
+                box-shadow: 0 12px 32px rgba(0, 0, 0, {p['shadow_alpha']});
+                overflow: hidden;
+                will-change: transform, opacity;
+                animation: svNavCardFlow 0.58s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            }}
+            .sv-nav-scan-bar {{
+                position: absolute;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                height: 2px;
+                background: linear-gradient(90deg, transparent 0%, {p['accent']} 45%, #FFFFFF 55%, {p['accent']} 65%, transparent 100%);
+                animation: svNavScanLine 0.52s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+            }}
+            @media (prefers-reduced-motion: reduce) {{
+                .sv-nav-transition-overlay {{
+                    display: none !important;
+                }}
+                .main [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(n+3) {{
+                    animation: none !important;
+                    opacity: 1 !important;
+                    filter: none !important;
+                    transform: none !important;
+                }}
+            }}
+        </style>
+        <div class="sv-nav-transition-overlay" aria-hidden="true">
+            <div class="sv-nav-transition-card">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <div style="width:32px; height:32px; border-radius:5px; background:{p['track']}; border:1px solid {p['border']}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{p['accent']}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                    </div>
+                    <div style="min-width:0;">
+                        <div style="font-size:0.72rem; font-weight:700; color:{p['muted']}; letter-spacing:0.12em; text-transform:uppercase;">SAFETY VISION</div>
+                        <div style="font-family:monospace; font-size:0.84rem; font-weight:700; color:{p['accent']}; letter-spacing:0.06em; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                            {action_label}
+                        </div>
+                    </div>
+                </div>
+                <div class="sv-nav-scan-bar"></div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def render_system_boot_curtain(theme: str):
     """Render a smooth, self-dissolving System Boot HUD curtain after entering Dashboard.
 
@@ -1519,15 +1700,16 @@ def render_system_boot_curtain(theme: str):
     Streamlit's progressive DOM/sidebar/chart hydration completely and dissolves cleanly
     without stale-element ghosting or extra reruns.
     """
-    is_dark = theme == "Dark Theme"
-    bg = "#000000" if is_dark else "#F4F6F8"
-    card = "#151515" if is_dark else "#FFFFFF"
-    border = "#292929" if is_dark else "#DCE3E9"
-    accent = "#A3E635" if is_dark else "#65A30D"
-    accent_rgb = "163, 230, 53" if is_dark else "101, 163, 13"
-    text = "#F1F5F9" if is_dark else "#17212B"
-    muted = "#94A3B8" if is_dark else "#64748B"
-    track = "#1E1E1E" if is_dark else "#E9EEF2"
+    p = _get_transition_palette(theme)
+    bg = p["bg"]
+    card = p["card"]
+    border = p["border"]
+    accent = p["accent"]
+    accent_rgb = p["accent_rgb"]
+    text = p["text"]
+    muted = p["muted"]
+    track = p["track"]
+    is_dark = p["is_dark"] == "1"
 
     st.markdown(
         f"""
@@ -1685,6 +1867,9 @@ def render_system_boot_curtain(theme: str):
 
 def render_landing_page():
     """Render the standalone modern industrial welcome and landing portal for Safety Vision."""
+    if st.session_state.pop("pending_home_transition", False):
+        render_page_transition_overlay("Home", st.session_state.theme)
+
     is_dark = st.session_state.theme == "Dark Theme"
     lp_bg = "#000000" if is_dark else "#F4F6F8"
     lp_card = "#151515" if is_dark else "#FFFFFF"
@@ -4993,12 +5178,20 @@ def main():
 
     # 2. OPERATIONAL SAFETY DASHBOARD APPLICATION
     if st.session_state.pop("just_entered_app", False):
+        st.session_state.pop("pending_page_transition", None)
         render_system_boot_curtain(st.session_state.theme)
+    else:
+        pending_dest = st.session_state.pop("pending_page_transition", None)
+        if pending_dest:
+            render_page_transition_overlay(
+                pending_dest,
+                st.session_state.theme,
+                st.session_state.get("inspection_mode", "Image"),
+            )
 
     with st.sidebar:
         if st.button("← RETURN TO HOME", key="sidebar_return_home_btn", use_container_width=True):
-            st.session_state.in_app = False
-            st.rerun()
+            return_to_home()
 
         st.markdown("<hr style='margin: 6px 0 10px 0;'>", unsafe_allow_html=True)
 
@@ -5063,9 +5256,7 @@ def main():
         )
 
         if selected_nav != st.session_state.current_page:
-            st.session_state.current_page = selected_nav
-            st.session_state.nav_radio = selected_nav
-            st.rerun()
+            navigate_to(selected_nav)
 
         st.markdown("<hr style='margin: 14px 0 12px 0;'>", unsafe_allow_html=True)
 
