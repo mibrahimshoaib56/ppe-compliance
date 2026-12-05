@@ -1912,9 +1912,19 @@ def render_landing_page():
             }}
             [data-testid="stMainBlockContainer"],
             .main .block-container {{
-                max-width: 1200px;
+                max-width: min(1560px, 95vw) !important;
+                padding-left: 2rem !important;
+                padding-right: 2rem !important;
                 padding-top: 1.85rem !important;
                 padding-bottom: 2.75rem !important;
+            }}
+            @media (max-width: 768px) {{
+                [data-testid="stMainBlockContainer"],
+                .main .block-container {{
+                    max-width: 100% !important;
+                    padding-left: 1.25rem !important;
+                    padding-right: 1.25rem !important;
+                }}
             }}
 
             /* --- Phase 11: Landing Page Animation Keyframes --- */
